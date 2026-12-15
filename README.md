@@ -1,1092 +1,1758 @@
-<!DOCTYPE html>
-<html lang="vi" data-theme="light">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>Franz Clone | Messaging Hub</title>
-    <style>
-        :root {
-            --bg: #f4f5f7;
-            --card: #fff;
-            --rail: #171b25;
-            --text: #1a1d24;
-            --muted: #667085;
-            --line: #e1e5ed;
-            --brand: #4b6bfb;
-            --soft: #edf0ff;
-            --in: #eef0f5
-        }
-
-        html[data-theme=dark] {
-            --bg: #14161c;
-            --card: #1b1e26;
-            --text: #e8ebf2;
-            --muted: #a0aabd;
-            --line: #333846;
-            --soft: #252d47;
-            --in: #303542
-        }
-
-        * {
-            box-sizing: border-box
-        }
-
-        body {
-            margin: 0;
-            font: 13px 'Segoe UI', Arial, sans-serif;
-            background: var(--bg);
-            color: var(--text)
-        }
-
-        button,
-        input,
-        textarea,
-        select {
-            font: inherit
-        }
-
-        button {
-            cursor: pointer;
-            border: 0;
-            background: none;
-            color: inherit
-        }
-
-        button:focus-visible,
-        input:focus-visible,
-        textarea:focus-visible {
-            outline: 2px solid var(--brand)
-        }
-
-        .app {
-            height: 100dvh;
-            display: grid;
-            grid-template-rows: 52px minmax(0, 1fr) 30px
-        }
-
-        .top,
-        .bottom {
-            background: var(--rail);
-            color: #e9edf6;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 0 12px
-        }
-
-        .top b {
-            font-size: 15px
-        }
-
-        .top input {
-            background: #292e3a;
-            color: white;
-            border: 1px solid #40485b;
-            border-radius: 9px;
-            padding: 9px;
-            flex: 1;
-            max-width: 470px
-        }
-
-        .top .end,
-        .bottom .end {
-            margin-left: auto;
-            display: flex;
-            gap: 8px
-        }
-
-        .top button,
-        .bottom button {
-            color: #d5dceb
-        }
-
-        .shell {
-            display: flex;
-            min-width: 0;
-            min-height: 0
-        }
-
-        .rail {
-            background: var(--rail);
-            width: 72px;
-            flex: none;
-            padding: 10px;
-            overflow: auto;
-            display: flex;
-            flex-direction: column;
-            gap: 9px
-        }
-
-        .ws {
-            height: 48px;
-            width: 48px;
-            border-radius: 13px;
-            color: white;
-            font-weight: bold;
-            position: relative;
-            flex: none
-        }
-
-        .ws.active {
-            outline: 2px solid white;
-            outline-offset: 2px
-        }
-
-        .badge {
-            position: absolute;
-            right: -5px;
-            top: -5px;
-            background: #ef476f;
-            border-radius: 12px;
-            font-size: 10px;
-            padding: 2px 5px
-        }
-
-        .side {
-            width: 260px;
-            flex: none;
-            display: flex;
-            flex-direction: column;
-            background: var(--card);
-            border-right: 1px solid var(--line);
-            min-height: 0
-        }
-
-        .side.hide {
-            display: none
-        }
-
-        .sidehead {
-            padding: 14px;
-            border-bottom: 1px solid var(--line)
-        }
-
-        .sidehead h3 {
-            margin: 0 0 10px
-        }
-
-        .sidehead input {
-            width: 100%;
-            padding: 8px;
-            border: 1px solid var(--line);
-            border-radius: 8px;
-            background: var(--bg);
-            color: var(--text)
-        }
-
-        .convs {
-            overflow: auto;
-            flex: 1;
-            padding: 7px
-        }
-
-        .conv {
-            width: 100%;
-            display: flex;
-            gap: 10px;
-            align-items: center;
-            text-align: left;
-            padding: 9px;
-            border-radius: 10px
-        }
-
-        .conv.active {
-            background: var(--soft)
-        }
-
-        .conv:hover {
-            background: var(--bg)
-        }
-
-        .av {
-            display: grid;
-            place-items: center;
-            flex: none;
-            width: 38px;
-            height: 38px;
-            border-radius: 11px;
-            color: white;
-            font-weight: 700
-        }
-
-        .conv .meta {
-            min-width: 0;
-            flex: 1
-        }
-
-        .conv .meta b,
-        .conv .meta small {
-            display: block;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap
-        }
-
-        .conv small {
-            color: var(--muted);
-            margin-top: 4px
-        }
-
-        .sidefoot {
-            border-top: 1px solid var(--line);
-            padding: 12px;
-            color: var(--muted)
-        }
-
-        .main {
-            display: flex;
-            flex: 1;
-            min-width: 0
-        }
-
-        .pane {
-            display: flex;
-            flex: 1;
-            min-width: 0;
-            flex-direction: column;
-            background: var(--card);
-            border-right: 1px solid var(--line)
-        }
-
-        .chathead {
-            padding: 12px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            border-bottom: 1px solid var(--line);
-            min-height: 60px
-        }
-
-        .chathead small {
-            color: var(--muted)
-        }
-
-        .chathead button {
-            margin-left: auto
-        }
-
-        .thread {
-            flex: 1;
-            min-height: 0;
-            overflow: auto;
-            padding: 16px;
-            display: flex;
-            flex-direction: column;
-            gap: 12px
-        }
-
-        .bubble {
-            background: var(--in);
-            border-radius: 12px;
-            padding: 10px 12px;
-            max-width: 78%;
-            align-self: flex-start;
-            line-height: 1.5;
-            white-space: pre-wrap;
-            overflow-wrap: anywhere
-        }
-
-        .bubble.me {
-            align-self: flex-end;
-            background: var(--brand);
-            color: white
-        }
-
-        .bubble small {
-            display: block;
-            font-size: 10px;
-            opacity: .7;
-            text-align: right
-        }
-
-        .composer {
-            display: flex;
-            gap: 8px;
-            padding: 12px;
-            border-top: 1px solid var(--line)
-        }
-
-        textarea {
-            background: var(--bg);
-            border: 1px solid var(--line);
-            border-radius: 9px;
-            color: var(--text);
-            padding: 10px;
-            resize: none
-        }
-
-        .composer textarea {
-            flex: 1;
-            height: 40px;
-            min-width: 0
-        }
-
-        .primary {
-            background: var(--brand);
-            color: white;
-            border-radius: 9px;
-            padding: 10px 14px
-        }
-
-        .right {
-            width: 340px;
-            flex: none;
-            background: var(--card);
-            border-left: 1px solid var(--line);
-            display: flex;
-            flex-direction: column;
-            min-height: 0
-        }
-
-        .right.hide {
-            display: none
-        }
-
-        .righthead {
-            height: 46px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 0 12px;
-            border-bottom: 1px solid var(--line);
-            font-weight: 600
-        }
-
-        .tabs,
-        .subtabs {
-            display: flex;
-            border-bottom: 1px solid var(--line);
-            padding: 7px 8px 0;
-            gap: 3px
-        }
-
-        .tabs button,
-        .subtabs button {
-            flex: 1;
-            font-size: 12px;
-            padding: 9px 3px;
-            border-bottom: 2px solid transparent;
-            white-space: nowrap
-        }
-
-        .tabs button.active,
-        .subtabs button.active {
-            border-color: var(--brand);
-            color: var(--brand);
-            font-weight: 700
-        }
-
-        .rightbody {
-            flex: 1;
-            min-height: 0;
-            display: flex;
-            flex-direction: column
-        }
-
-        .section {
-            display: none;
-            flex: 1;
-            min-height: 0
-        }
-
-        .section.active {
-            display: flex;
-            flex-direction: column
-        }
-
-        .info-scroll {
-            overflow: auto;
-            flex: 1;
-            padding: 12px
-        }
-
-        .hero {
-            text-align: center;
-            padding: 8px 0 16px
-        }
-
-        .hero .av {
-            width: 68px;
-            height: 68px;
-            margin: 0 auto 9px;
-            font-size: 22px;
-            border-radius: 20px
-        }
-
-        .hero h3 {
-            margin: 5px
-        }
-
-        .hero small {
-            color: var(--muted)
-        }
-
-        .info-row {
-            display: flex;
-            gap: 8px;
-            border-top: 1px solid var(--line);
-            padding: 10px 0;
-            overflow-wrap: anywhere
-        }
-
-        .info-row label {
-            width: 90px;
-            flex: none;
-            color: var(--muted)
-        }
-
-        .actions {
-            display: grid;
-            gap: 6px;
-            margin: 12px 0
-        }
-
-        .action {
-            border: 1px solid var(--line);
-            padding: 9px;
-            border-radius: 8px;
-            text-align: left
-        }
-
-        .action:hover {
-            border-color: var(--brand)
-        }
-
-        .subcontent {
-            padding: 10px 0
-        }
-
-        .empty {
-            color: var(--muted);
-            text-align: center;
-            padding: 18px
-        }
-
-        .member {
-            display: flex;
-            gap: 7px;
-            align-items: center;
-            border-bottom: 1px solid var(--line);
-            padding: 8px 0
-        }
-
-        .member .av {
-            width: 31px;
-            height: 31px;
-            border-radius: 50%;
-            font-size: 11px
-        }
-
-        .member .who {
-            flex: 1;
-            min-width: 0
-        }
-
-        .member .who b,
-        .member .who small {
-            display: block;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap
-        }
-
-        .member .who small {
-            color: var(--muted);
-            font-size: 11px
-        }
-
-        .member button {
-            border: 1px solid var(--line);
-            padding: 5px;
-            border-radius: 6px;
-            font-size: 11px
-        }
-
-        .member button:hover {
-            background: var(--soft)
-        }
-
-        .addmember {
-            border: 1px dashed var(--brand);
-            color: var(--brand);
-            border-radius: 8px;
-            padding: 9px;
-            width: 100%;
-            margin-bottom: 8px
-        }
-
-        .ai {
-            padding: 10px 12px;
-            overflow: hidden
-        }
-
-        .ai-status {
-            background: var(--bg);
-            border: 1px solid var(--line);
-            padding: 9px;
-            border-radius: 8px;
-            flex: none
-        }
-
-        .ai-chat {
-            flex: 1;
-            min-height: 0;
-            overflow-y: auto;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            padding: 10px 0
-        }
-
-        .ai-msg {
-            background: var(--in);
-            border-radius: 10px;
-            padding: 9px 10px;
-            max-width: 90%;
-            line-height: 1.5;
-            white-space: pre-wrap;
-            overflow-wrap: anywhere
-        }
-
-        .ai-msg.me {
-            align-self: flex-end;
-            background: var(--brand);
-            color: white
-        }
-
-        .ai-quick {
-            display: flex;
-            gap: 4px;
-            flex-wrap: wrap;
-            padding-bottom: 8px;
-            flex: none
-        }
-
-        .ai-quick button {
-            border: 1px solid var(--line);
-            border-radius: 15px;
-            padding: 5px 7px;
-            font-size: 11px
-        }
-
-        .ai-form {
-            display: flex;
-            align-items: flex-end;
-            gap: 7px;
-            flex: none
-        }
-
-        .ai-form textarea {
-            height: 180px;
-            min-height: 180px;
-            max-height: 180px;
-            flex: 1;
-            min-width: 0;
-            overflow-y: auto
-        }
-
-        .ai-form button {
-            height: 38px
-        }
-
-        .ai-config {
-            border: 1px solid var(--line);
-            border-radius: 9px;
-            margin-top: 8px;
-            flex: none;
-            max-height: 38px;
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-            transition: max-height .2s
-        }
-
-        .ai-config.open {
-            max-height: 60%
-        }
-
-        .config-toggle {
-            background: var(--bg);
-            padding: 11px;
-            text-align: left;
-            flex: none;
-            font-weight: 600
-        }
-
-        .config-body {
-            padding: 10px;
-            overflow-y: auto;
-            display: none
-        }
-
-        .ai-config.open .config-body {
-            display: block
-        }
-
-        .config-body label {
-            display: block;
-            margin: 8px 0 4px;
-            color: var(--muted)
-        }
-
-        .config-body input,
-        .config-body select {
-            width: 100%;
-            padding: 8px;
-            border: 1px solid var(--line);
-            border-radius: 7px;
-            background: var(--bg);
-            color: var(--text)
-        }
-
-        .config-actions {
-            display: flex;
-            gap: 5px;
-            margin-top: 10px
-        }
-
-        .config-actions button {
-            border: 1px solid var(--line);
-            border-radius: 7px;
-            padding: 7px;
-            flex: 1
-        }
-
-        .notice {
-            font-size: 11px;
-            color: var(--muted);
-            line-height: 1.4
-        }
-
-        .modalbg {
-            position: fixed;
-            inset: 0;
-            background: #0008;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            padding: 16px;
-            z-index: 5
-        }
-
-        .modalbg.show {
-            display: flex
-        }
-
-        .modal {
-            background: var(--card);
-            padding: 20px;
-            border-radius: 14px;
-            max-width: 450px;
-            width: 100%;
-            max-height: 80vh;
-            overflow: auto
-        }
-
-        .modalhead {
-            display: flex;
-            justify-content: space-between
-        }
-
-        .services {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-            margin-top: 15px
-        }
-
-        .services button {
-            border: 1px solid var(--line);
-            border-radius: 8px;
-            padding: 12px;
-            text-align: left
-        }
-
-        .services button.selected {
-            border-color: var(--brand);
-            background: var(--soft)
-        }
-
-        .bottom {
-            font-size: 11px
-        }
-
-        .hide {
-            display: none !important
-        }
-
-        @media(max-width:1000px) {
-            .side {
-                width: 220px
-            }
-
-            .right {
-                width: 310px
-            }
-        }
-
-        @media(max-width:760px) {
-            .side {
-                position: absolute;
-                top: 52px;
-                bottom: 30px;
-                left: 60px;
-                z-index: 2;
-                box-shadow: 0 8px 25px #0002
-            }
-
-            .rail {
-                width: 60px;
-                padding: 7px
-            }
-
-            .ws {
-                width: 45px;
-                height: 45px
-            }
-
-            .right {
-                position: absolute;
-                right: 0;
-                top: 52px;
-                bottom: 30px;
-                z-index: 3;
-                box-shadow: 0 8px 25px #0002;
-                width: min(340px, calc(100vw - 60px))
-            }
-
-            .top b {
-                display: none
-            }
-        }
-    </style>
-    <style id="layout-upgrade-v3">
-        html,
-        body {
-            width: 100%;
-            height: 100%;
-            max-width: 100%;
-            max-height: 100%;
-            overflow: hidden !important;
-            overscroll-behavior: none
-        }
-
-        .app {
-            width: 100%;
-            height: 100vh;
-            height: 100dvh;
-            max-height: 100dvh;
-            overflow: hidden;
-            min-width: 0
-        }
-
-        .shell,
-        .main,
-        .pane,
-        .right,
-        .rightbody,
-        .section,
-        .side {
-            min-width: 0;
-            min-height: 0;
-            max-height: 100%;
-            overflow: hidden
-        }
-
-        .top,
-        .bottom {
-            min-width: 0;
-            overflow: hidden
-        }
-
-        .top input {
-            min-width: 40px
-        }
-
-        .top .end {
-            flex-shrink: 0
-        }
-
-        .rail {
-            overflow-x: hidden;
-            overflow-y: auto;
-            transition: width .18s ease;
-            align-items: center;
-            scrollbar-width: none
-        }
-
-        .rail::-webkit-scrollbar {
-            width: 0;
-            height: 0
-        }
-
-        .rail.expanded {
-            width: 188px;
-            align-items: stretch;
-            padding: 10px 9px
-        }
-
-        .rail.expanded .ws {
-            width: 100%;
-            height: 44px;
-            display: flex;
-            align-items: center;
-            gap: 11px;
-            padding: 0 11px;
-            text-align: left;
-            white-space: nowrap
-        }
-
-        .rail .ws-label {
-            display: none;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            font-size: 12.5px;
-            font-weight: 600
-        }
-
-        .rail.expanded .ws-label {
-            display: inline
-        }
-
-        .rail.expanded .ws-icon {
-            width: 25px;
-            height: 25px;
-            display: grid;
-            place-items: center;
-            flex: none;
-            border-radius: 7px;
-            background: rgba(255, 255, 255, .16)
-        }
-
-        .rail .ws-icon {
-            display: grid;
-            place-items: center;
-            width: 100%;
-            height: 100%
-        }
-
-        .rail.expanded .rail-expand {
-            width: 100%;
-            justify-content: flex-start;
-            padding: 0 12px
-        }
-
-        .rail-expand {
-            height: 34px;
-            width: 46px;
-            flex: none;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            border: 1px solid #454d60;
-            border-radius: 9px;
-            color: #e6eaf5;
-            margin-bottom: 5px
-        }
-
-        .rail-expand:hover {
-            background: #303748
-        }
-
-        .thread,
-        .ai-chat,
-        .convs,
-        .info-scroll,
-        .config-body {
-            scrollbar-width: none;
-            overscroll-behavior: contain
-        }
-
-        .thread::-webkit-scrollbar,
-        .ai-chat::-webkit-scrollbar,
-        .convs::-webkit-scrollbar,
-        .info-scroll::-webkit-scrollbar,
-        .config-body::-webkit-scrollbar {
-            width: 0;
-            height: 0
-        }
-
-        .thread:hover,
-        .thread:focus-within,
-        .ai-chat:hover,
-        .ai-chat:focus-within,
-        .convs:hover,
-        .info-scroll:hover,
-        .config-body:hover {
-            scrollbar-width: thin;
-            scrollbar-color: #9ba6ba transparent
-        }
-
-        .thread:hover::-webkit-scrollbar,
-        .ai-chat:hover::-webkit-scrollbar,
-        .convs:hover::-webkit-scrollbar,
-        .info-scroll:hover::-webkit-scrollbar,
-        .config-body:hover::-webkit-scrollbar {
-            width: 5px
-        }
-
-        .thread:hover::-webkit-scrollbar-thumb,
-        .ai-chat:hover::-webkit-scrollbar-thumb,
-        .convs:hover::-webkit-scrollbar-thumb,
-        .info-scroll:hover::-webkit-scrollbar-thumb,
-        .config-body:hover::-webkit-scrollbar-thumb {
-            background: #9ba6ba;
-            border-radius: 8px
-        }
-
-        .ai-form {
-            position: relative;
-            display: block;
-            padding: 0;
-            min-height: 180px
-        }
-
-        .ai-form textarea {
-            display: block;
-            width: 100%;
-            height: 180px !important;
-            min-height: 180px;
-            max-height: 180px;
-            padding: 12px 50px 12px 12px;
-            overflow-y: auto;
-            scrollbar-width: none
-        }
-
-        .ai-form button {
-            position: absolute;
-            right: 10px;
-            bottom: 10px;
-            width: 34px;
-            height: 34px;
-            padding: 0;
-            display: grid;
-            place-items: center;
-            border-radius: 9px
-        }
-
-        .ai-form button:disabled {
-            opacity: .38;
-            cursor: not-allowed;
-            filter: grayscale(.6)
-        }
-
-        .ai-form button:not(:disabled) {
-            opacity: 1;
-            cursor: pointer
-        }
-
-        @media(max-width:760px) {
-            .rail.expanded {
-                width: 170px
-            }
-
-            .side {
-                left: 60px
-            }
-
-            .rail.expanded~.side:not(.hide) {
-                left: 170px
-            }
-
-            .top .end {
-                gap: 2px
-            }
-
-            .top .end button {
-                font-size: 11px
-            }
-        }
-    </style>
-</head>
-
-<body>
-    <div class="app">
-        <header class="top"><b>🟦 Franz Clone</b><button id="sideToggle" title="Toggle sidebar">☰</button><input
-                id="globalSearch" placeholder="Search workspaces and messages…"><span class="end"><button
-                    id="themeToggle">☾ Theme</button><button id="settingsBtn">⚙ Settings</button><button
-                    id="panelToggle">▣ Info / AI</button></span></header>
-        <div class="shell">
-            <nav class="rail" id="rail"></nav>
-            <aside class="side" id="side">
-                <div class="sidehead">
-                    <h3 id="sideTitle">Conversations</h3><input id="convFilter" placeholder="Filter conversations…">
-                </div>
-                <div class="convs" id="convs"></div>
-                <div class="sidefoot">👤 An Nguyen <button id="newConv" style="float:right">+ New</button></div>
-            </aside>
-            <main class="main" id="main"></main>
-            <aside class="right" id="right">
-                <div class="righthead"><span id="rightTitle">Chat info</span><button id="rightClose">✕</button></div>
-                <div class="tabs"><button class="active" data-tab="info">Chat info</button><button data-tab="ai">✦ AI
-                        assistant</button></div>
-                <div class="rightbody">
-                    <section class="section active" id="info">
-                        <div class="info-scroll">
-                            <div class="hero"><span class="av" id="profileAv">?</span>
-                                <h3 id="profileName">No conversation</h3><small id="profileStatus">Select a chat</small>
-                            </div>
-                            <div id="profileRows"></div>
-                            <div class="actions"><button class="action" id="askAi">✦ Ask AI about this
-                                    chat</button><button class="action" id="mute">🔕 Mute notifications</button><button
-                                    class="action" id="block">🚫 Block user</button><button class="action" id="clear">🗑
-                                    Clear conversation</button></div>
-                            <div class="subtabs" id="subtabs"><button class="active" data-sub="images">📷
-                                    Images</button><button data-sub="links">🔗 Links</button><button data-sub="files">📁
-                                    Files</button><button data-sub="members" id="membersTab">👥 Members</button></div>
-                            <div class="subcontent" id="subcontent"></div>
-                        </div>
-                    </section>
-                    <section class="section ai" id="ai">
-                        <div class="ai-status" id="aiStatus">⚪ No API key set · offline demo</div>
-                        <div class="ai-chat" id="aiChat"></div>
-                        <div class="ai-quick"><button data-ask="Summarize this conversation">Summarize</button><button
-                                data-ask="List action items">Action items</button><button
-                                data-ask="Translate the latest message">Translate</button><button
-                                data-ask="Find contacts and links">Find contacts</button></div>
-                        <form class="ai-form" id="aiForm"><textarea id="aiInput"
-                                placeholder="Ask about this conversation…"></textarea><button class="primary"
-                                title="Send">➤</button></form>
-                        <div class="ai-config" id="aiConfig"><button class="config-toggle" id="configToggle">⚙ AI
-                                connection settings ▴</button>
-                            <div class="config-body"><label>Provider</label><select id="provider">
-                                    <option value="openai">OpenAI</option>
-                                    <option value="claude">Claude (Anthropic)</option>
-                                    <option value="gemini">Gemini (Google)</option>
-                                    <option value="custom">Custom endpoint</option>
-                                </select><label>Model</label><select id="model"></select>
-                                <div id="customField" class="hide"><label>Custom endpoint URL</label><input
-                                        id="customUrl" type="url"
-                                        placeholder="https://api.example.com/v1/chat/completions"></div><label>API
-                                    key</label><input id="apiKey" type="password" placeholder="Paste API key">
-                                <div class="config-actions"><button id="testAi" type="button">Test</button><button
-                                        id="saveAi" type="button">Save</button><button id="clearAi"
-                                        type="button">Clear</button></div>
-                                <p class="notice" id="configMsg">Key is kept in browser localStorage. Direct API calls
-                                    may be restricted by provider CORS rules. Do not use this browser demo for sensitive
-                                    production keys.</p>
-                            </div>
-                        </div>
-                    </section>
-                </div>
-            </aside>
-        </div>
-        <footer class="bottom"><button id="presence">🟢 Online</button><span id="barService">Zalo</span><span
-                id="unread">0 unread</span><span class="end"><button id="split">Split view</button><button
-                    id="shortcuts">Shortcuts</button></span></footer>
-    </div>
-    <div class="modalbg" id="modalbg">
-        <div class="modal">
-            <div class="modalhead">
-                <h3 id="modalTitle">Services</h3><button id="modalClose">✕</button>
-            </div>
-            <div id="modalContent"></div>
-        </div>
-    </div>
-    <script>
-        (() => {'use strict'; const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)]; const KEY = 'franz-complete-v2', AIKEY = 'franz-complete-ai-v2'; const SERVICES = [['zalo', 'Zalo', '#0068ff', 'Z'], ['messenger', 'Messenger', '#0084ff', 'M'], ['telegram', 'Telegram', '#2aabee', 'T'], ['whatsapp', 'WhatsApp', '#25d366', 'W'], ['slack', 'Slack', '#611f69', 'S'], ['discord', 'Discord', '#5865f2', 'D'], ['instagram', 'Instagram', '#e1306c', 'I'], ['gmail', 'Gmail', '#ea4335', 'G']]; const seed = {zalo: [['Linh Tran', ['Chào An! Bạn đã xem bản thiết kế mới chưa?', 'Chiều nay họp review 3 giờ nhé?']], ['Team Thiết kế', ['Mình đã push file Figma mới nhất.', 'Nhớ review bản thiết kế nhé.']], ['Huy Pham', ['Đã gửi qua email rồi đó.']]], messenger: [['Mai Le', ['Tối nay đi cà phê không?']], ['Gia đình', ['Cuối tuần về nhà ăn cơm nhé con.']]], telegram: [['Dev Channel', ['Bản build 1.0.0 đã lên staging.', 'Ai test giúp luồng split view với?']], ['Anh Tuan', ['Gửi mình lại tài liệu API nhé.']]], whatsapp: [['Chi Nguyen', ['Mình đã chuyển khoản rồi nha.']], ['Nhóm dự án Franz', ['Mọi người xem mock chat trong workspace nhé.', 'Nhớ test cả dark mode.']]], slack: [['#design-review', ['Đề xuất giảm radius từ 16 xuống 14 cho rail.']], ['Duy Bui', ['Standup 9h30 sáng mai nhé.']]], discord: [['web-devs', ['Ai gặp lỗi hydration thì báo mình.']]], instagram: [['Bao Anh', ['Story mới của bạn đẹp đó!']]], gmail: [['Inbox', ['Báo cáo tuần đã được gửi tới hộp thư của bạn.']]]}; const groupNames = /^(team\b|nhóm\b|gia đình\b|#|.*\b(group|channel|team|nhóm|dự án)\b)/i; const fresh = () => ({theme: 'light', enabled: ['zalo', 'messenger', 'telegram', 'whatsapp', 'slack', 'discord'], active: 'zalo', selected: {}, split: false, panel: true, side: true, sub: 'images', tab: 'info', presence: 'Online', threads: Object.fromEntries(Object.entries(seed).map(([id, arr]) => [id, arr.map(([name, texts], i) => ({id: id + i, name, isGroup: groupNames.test(name), messages: texts.map((text, j) => ({me: false, text, time: '09:' + String(12 + j).padStart(2, '0')})), unread: i === 0 ? 2 : 0, members: groupNames.test(name) ? [{id: 'self', name: 'An Nguyen', role: 'You', blocked: false}, {id: 'admin', name: 'Group Admin', role: 'Admin', blocked: false}, {id: 'm1', name: 'Member 1', role: 'Member', blocked: false}, {id: 'm2', name: 'Member 2', role: 'Member', blocked: false}] : [], flags: {}}))]))}); let state; try {state = JSON.parse(localStorage.getItem(KEY)) || fresh()} catch (e) {state = fresh()} let ai; try {ai = JSON.parse(localStorage.getItem(AIKEY)) || {provider: 'openai', model: 'gpt-4o-mini', key: '', url: '', history: []}} catch (e) {ai = {provider: 'openai', model: 'gpt-4o-mini', key: '', url: '', history: []}} const save = () => localStorage.setItem(KEY, JSON.stringify(state)), saveAi = () => localStorage.setItem(AIKEY, JSON.stringify(ai)); const service = id => SERVICES.find(s => s[0] === id) || SERVICES[0], initial = n => n.split(/\s+/).map(x => x[0] || '').slice(0, 2).join('').toUpperCase(), color = n => ['#4b6bfb', '#14a38b', '#7a5cf0', '#f2a33c', '#e1306c'][[...n].reduce((a, c) => a + c.charCodeAt(0), 0) % 5], time = () => new Date().toLocaleTimeString('vi-VN', {hour: '2-digit', minute: '2-digit'}), el = (tag, cls, text) => {let x = document.createElement(tag); if (cls) x.className = cls; if (text !== undefined) x.textContent = text; return x}, current = (sid = state.active) => {const list = state.threads[sid] || []; return list.find(t => t.id === state.selected[sid]) || list[0] || null}, isGroup = t => !!t && (t.isGroup === true || groupNames.test(t.name)); function ensure() {for (const id of state.enabled) {if (!state.threads[id]) state.threads[id] = []; if (!state.selected[id] && state.threads[id][0]) state.selected[id] = state.threads[id][0].id} if (!state.enabled.includes(state.active)) state.active = state.enabled[0]; document.documentElement.dataset.theme = state.theme || 'light'} function renderRail() {const rail = $('#rail'); rail.replaceChildren(); const expand = el('button', 'rail-expand', rail.classList.contains('expanded') ? '«' : '»'); expand.type = 'button'; expand.title = 'Expand / collapse workspaces'; expand.setAttribute('aria-label', 'Expand or collapse workspace names'); expand.setAttribute('aria-expanded', String(rail.classList.contains('expanded'))); expand.onclick = () => {rail.classList.toggle('expanded'); localStorage.setItem('franz-rail-expanded', String(rail.classList.contains('expanded'))); renderRail()}; rail.append(expand); state.enabled.forEach(id => {const s = service(id), b = el('button', 'ws' + (id === state.active ? ' active' : ''), s[3]); b.style.background = s[2]; b.title = s[1]; const n = (state.threads[id] || []).reduce((a, t) => a + (t.unread || 0), 0); if (n) b.append(el('span', 'badge', n)); b.onclick = () => {state.active = id; save(); render()}; rail.append(b)}); const add = el('button', 'ws', '+'); add.style.border = '1px dashed #596276'; add.title = 'Add workspace'; add.onclick = openServices; rail.append(add); $('#barService').textContent = service(state.active)[1]; $('#unread').textContent = state.enabled.reduce((a, id) => a + (state.threads[id] || []).reduce((b, t) => b + (t.unread || 0), 0), 0) + ' unread'} function renderSidebar() {const side = $('#side'); side.classList.toggle('hide', !state.side); $('#sideTitle').textContent = service(state.active)[1] + ' chats'; const box = $('#convs'), term = $('#convFilter').value.toLowerCase(); box.replaceChildren(); (state.threads[state.active] || []).filter(t => !term || t.name.toLowerCase().includes(term) || t.messages.some(m => m.text.toLowerCase().includes(term))).forEach(t => {const b = el('button', 'conv' + (current()?.id === t.id ? ' active' : '')); const a = el('span', 'av', initial(t.name)); a.style.background = color(t.name); const m = el('span', 'meta'); m.append(el('b', '', t.name), el('small', '', t.messages.at(-1)?.text || 'No messages')); b.append(a, m); if (t.unread) b.append(el('span', 'badge', t.unread)); b.onclick = () => {state.selected[state.active] = t.id; t.unread = 0; save(); render()}; box.append(b)})} function pane(sid) {const t = current(sid), p = el('section', 'pane'); if (!t) {p.append(el('div', 'empty', 'No conversation selected')); return p} const h = el('div', 'chathead'), a = el('span', 'av', initial(t.name)); a.style.background = color(t.name); const title = el('div'); title.append(el('b', '', t.name), el('br'), el('small', '', service(sid)[1] + ' · ' + t.messages.length + ' messages')); const clear = el('button', '', '🗑'); clear.title = 'Clear conversation'; clear.onclick = () => clearThread(t); h.append(a, title, clear); const body = el('div', 'thread'); t.messages.forEach(m => {const b = el('div', 'bubble' + (m.me ? ' me' : ''), m.text); b.append(el('small', '', m.time)); body.append(b)}); const form = el('form', 'composer'), input = el('textarea'); input.placeholder = 'Message ' + t.name + '…'; const send = el('button', 'primary', '➤'); form.append(input, send); form.onsubmit = e => {e.preventDefault(); const text = input.value.trim(); if (!text) return; t.messages.push({me: true, text, time: time()}); save(); render();}; input.onkeydown = e => {if (e.key === 'Enter' && !e.shiftKey) {e.preventDefault(); form.requestSubmit()} }; p.append(h, body, form); requestAnimationFrame(() => body.scrollTop = body.scrollHeight); return p} function renderMain() {const m = $('#main'); m.replaceChildren(pane(state.active)); if (state.split) {const id = state.enabled.find(id => id !== state.active); if (id) m.append(pane(id))} } function clearThread(t) {if (!confirm('Clear all messages in ' + t.name + '?')) return; t.messages = []; save(); render()} function renderInfo() {const t = current(); $('#rightTitle').textContent = t?.name || 'Chat info'; $('#profileName').textContent = t?.name || 'No conversation'; $('#profileStatus').textContent = t ? (isGroup(t) ? 'Group · ' : 'Chat · ') + service(state.active)[1] : 'Select a conversation'; const av = $('#profileAv'); av.textContent = t ? initial(t.name) : '?'; av.style.background = t ? color(t.name) : '#777'; const rows = $('#profileRows'); rows.replaceChildren(); if (t) {const info = [...(isGroup(t) ? [['Members', (t.members || []).length + ' members']] : []), ['Service', service(state.active)[1]], ['Messages', t.messages.length], ['Last message', t.messages.at(-1)?.text || 'No messages']]; info.forEach(([k, v]) => {const r = el('div', 'info-row'); r.append(el('label', '', k), el('span', '', String(v))); rows.append(r)})} $('#membersTab').classList.toggle('hide', !isGroup(t)); if (!isGroup(t) && state.sub === 'members') state.sub = 'images'; $('#mute').textContent = t?.flags?.muted ? '🔔 Unmute notifications' : '🔕 Mute notifications'; $('#block').textContent = t?.flags?.blocked ? '✅ Unblock user' : '🚫 Block user'; $$('[data-sub]').forEach(b => b.classList.toggle('active', b.dataset.sub === state.sub)); renderSub(t)} function renderSub(t) {const box = $('#subcontent'); box.replaceChildren(); if (!t) {box.append(el('p', 'empty', 'No chat selected')); return } if (state.sub === 'members' && isGroup(t)) {const add = el('button', 'addmember', '+ Add member'); add.onclick = () => {const name = prompt('Member name:'); if (!name?.trim()) return; t.members = t.members || []; t.members.push({id: 'm' + Date.now(), name: name.trim(), role: 'Member', blocked: false}); save(); renderInfo()}; box.append(add); (t.members || []).forEach(m => {const row = el('div', 'member'), a = el('span', 'av', initial(m.name)); a.style.background = color(m.name); const who = el('span', 'who'); who.append(el('b', '', m.name), el('small', '', m.role + (m.blocked ? ' · Blocked' : ''))); row.append(a, who); if (m.role !== 'You') {const block = el('button', '', m.blocked ? 'Unblock' : 'Block'); block.onclick = () => {m.blocked = !m.blocked; save(); renderInfo()}; const remove = el('button', '', '✕'); remove.title = 'Remove member'; remove.onclick = () => {if (confirm('Remove ' + m.name + ' from this demo group?')) {t.members = t.members.filter(x => x.id !== m.id); save(); renderInfo()} }; row.append(block, remove)} box.append(row)}); return } const text = t.messages.map(m => m.text).join('\n'); let matches = []; if (state.sub === 'links') matches = [...text.matchAll(/https?:\/\/[^\s<>"']+/g)].map(m => m[0]); else if (state.sub === 'images') matches = [...text.matchAll(/https?:\/\/[^\s<>"']+\.(?:png|jpg|jpeg|gif|webp)(?:\?[^\s]*)?/gi)].map(m => m[0]); else matches = [...text.matchAll(/[\w.-]+\.(?:pdf|docx?|xlsx?|pptx?|zip|csv|txt|json)/gi)].map(m => m[0]); matches = [...new Set(matches)]; if (!matches.length) {box.append(el('p', 'empty', 'No ' + state.sub + ' found in this conversation.')); return } matches.forEach(x => {if (state.sub === 'images') {const img = el('img'); img.src = x; img.alt = 'Shared image'; img.style.cssText = 'max-width:100%;max-height:160px;border-radius:8px;display:block;margin-bottom:8px'; box.append(img)} else if (state.sub === 'links') {const a = el('a', '', x); a.href = x; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.style.cssText = 'display:block;padding:9px;overflow-wrap:anywhere'; box.append(a)} else box.append(el('p', '', x))})} function renderTabs() {$$('[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === state.tab)); $$('.section').forEach(x => x.classList.toggle('active', x.id === state.tab)); $('#right').classList.toggle('hide', !state.panel)} function render() {ensure(); renderRail(); renderSidebar(); renderMain(); renderInfo(); renderTabs(); renderAiChat(); renderAiStatus(); save()} function openServices() {const c = $('#modalContent'); c.replaceChildren(); const grid = el('div', 'services'); SERVICES.forEach(s => {const b = el('button', state.enabled.includes(s[0]) ? 'selected' : '', s[1]); b.onclick = () => {if (state.enabled.includes(s[0])) {if (state.enabled.length === 1) return alert('Keep at least one workspace'); state.enabled = state.enabled.filter(id => id !== s[0])} else {state.enabled.push(s[0]); if (!state.threads[s[0]]) state.threads[s[0]] = (seed[s[0]] || []).map(([name, texts], i) => ({id: s[0] + i, name, isGroup: groupNames.test(name), messages: texts.map(text => ({me: false, text, time: '09:12'})), members: [], flags: {}, unread: 0}))} state.active = state.enabled[0]; save(); openServices(); render()}; grid.append(b)}); c.append(grid); $('#modalTitle').textContent = 'Choose services'; $('#modalbg').classList.add('show')} const models = {openai: ['gpt-4o-mini', 'gpt-4o', 'gpt-4.1-mini'], claude: ['claude-3-5-haiku-latest', 'claude-3-5-sonnet-latest'], gemini: ['gemini-2.0-flash', 'gemini-1.5-flash'], custom: ['custom-model']}; function syncModels() {const sel = $('#model'); sel.replaceChildren(); (models[ai.provider] || models.openai).forEach(m => {const o = el('option', '', m); o.value = m; sel.append(o)}); if (!(models[ai.provider] || []).includes(ai.model)) ai.model = sel.value; sel.value = ai.model; $('#customField').classList.toggle('hide', ai.provider !== 'custom')} function renderAiStatus() {$('#aiStatus').textContent = ai.key ? '🟡 ' + ai.provider + ' · API key saved' : '⚪ No API key set · offline demo'} function renderAiChat() {const box = $('#aiChat'); box.replaceChildren(); if (!ai.history.length) box.append(el('div', 'ai-msg', 'Hi! I can summarize conversations, identify action items, translate and find contacts.')); else ai.history.forEach(m => box.append(el('div', 'ai-msg' + (m.role === 'user' ? ' me' : ''), m.text))); requestAnimationFrame(() => box.scrollTop = box.scrollHeight)} function offlineAnswer(q, t) {if (!t) return 'Select a conversation first.'; if (!t.messages.length) return 'This conversation is empty.'; const x = q.toLowerCase(); if (/summar|tóm tắt/.test(x)) return 'Summary (' + t.messages.length + ' messages):\n• ' + t.messages.slice(-3).map(m => m.text).join('\n• '); if (/action|todo|việc/.test(x)) {const a = t.messages.filter(m => /[?？]|nhé|please|giúp/i.test(m.text)); return a.length ? 'Possible action items:\n• ' + a.map(m => m.text).join('\n• ') : 'No clear action items found.'} if (/translate|dịch/.test(x)) return 'Latest message: ' + t.messages.at(-1).text + '\nOffline demo cannot translate. Configure an AI provider.'; if (/contact|link|phone|email/.test(x)) return 'Links: ' + (t.messages.map(m => m.text).join(' ').match(/https?:\/\/\S+/g) || []).join(', ') + '\nNo verified contact details.'; return 'Latest messages:\n• ' + t.messages.slice(-2).map(m => m.text).join('\n• ') + '\n\nOffline demo response.'} let busy = false; async function requestAi(q, t) {const system = 'Answer concisely about this conversation with ' + t.name + ':\n' + t.messages.map(m => (m.me ? 'You' : t.name) + ': ' + m.text).join('\n'); let url, headers = {'Content-Type': 'application/json'}, body; if (ai.provider === 'claude') {url = 'https://api.anthropic.com/v1/messages'; headers['x-api-key'] = ai.key; headers['anthropic-version'] = '2023-06-01'; body = {model: ai.model, max_tokens: 512, system, messages: [{role: 'user', content: q}]}} else if (ai.provider === 'gemini') {url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(ai.model) + ':generateContent'; headers['x-goog-api-key'] = ai.key; body = {systemInstruction: {parts: [{text: system}]}, contents: [{role: 'user', parts: [{text: q}]}]}} else {url = ai.provider === 'custom' ? ai.url : 'https://api.openai.com/v1/chat/completions'; headers.Authorization = 'Bearer ' + ai.key; body = {model: ai.model, messages: [{role: 'system', content: system}, {role: 'user', content: q}]}} if (!url) throw Error('Missing endpoint URL'); const res = await fetch(url, {method: 'POST', headers, body: JSON.stringify(body)}), json = await res.json(); if (!res.ok) throw Error(json.error?.message || 'HTTP ' + res.status); return ai.provider === 'claude' ? json.content?.[0]?.text : ai.provider === 'gemini' ? json.candidates?.[0]?.content?.parts?.[0]?.text : json.choices?.[0]?.message?.content} async function ask(q) {const t = current(); q = q.trim(); if (!q || !t || busy) return; busy = true; syncAiSend(); ai.history.push({role: 'user', text: q}, {role: 'assistant', text: 'Thinking…'}); renderAiChat(); $('#aiInput').value = ''; syncAiSend(); try {const answer = ai.key ? await requestAi(q, t) : offlineAnswer(q, t); ai.history.at(-1).text = answer || '(empty response)'} catch (e) {ai.history.at(-1).text = 'API error: ' + e.message + '\n\n' + offlineAnswer(q, t)} finally {busy = false; syncAiSend(); ai.history = ai.history.slice(-40); saveAi(); renderAiChat()} } $$('[data-tab]').forEach(b => b.onclick = () => {state.tab = b.dataset.tab; save(); renderTabs()}); $$('[data-sub]').forEach(b => b.onclick = () => {state.sub = b.dataset.sub; save(); renderInfo()}); $$('[data-ask]').forEach(b => b.onclick = () => ask(b.dataset.ask)); $('#askAi').onclick = () => {state.tab = 'ai'; state.panel = true; save(); renderTabs(); $('#aiInput').focus()}; $('#mute').onclick = () => {const t = current(); if (!t) return; t.flags = t.flags || {}; t.flags.muted = !t.flags.muted; save(); renderInfo()}; $('#block').onclick = () => {const t = current(); if (!t) return; t.flags = t.flags || {}; t.flags.blocked = !t.flags.blocked; save(); renderInfo()}; $('#clear').onclick = () => {const t = current(); if (t) clearThread(t)}; function syncAiSend() {const btn = $('#aiForm button'); btn.disabled = busy || !$('#aiInput').value.trim(); btn.setAttribute('aria-disabled', String(btn.disabled))} $('#aiInput').addEventListener('input', syncAiSend); $('#aiForm').onsubmit = e => {e.preventDefault(); ask($('#aiInput').value)}; $('#aiInput').onkeydown = e => {if (e.key === 'Enter' && !e.shiftKey) {e.preventDefault(); $('#aiForm').requestSubmit()} }; $('#configToggle').onclick = () => $('#aiConfig').classList.toggle('open'); $('#provider').onchange = e => {ai.provider = e.target.value; syncModels()}; $('#model').onchange = e => ai.model = e.target.value; $('#saveAi').onclick = () => {ai.provider = $('#provider').value; ai.model = $('#model').value; ai.key = $('#apiKey').value || ai.key; ai.url = $('#customUrl').value; saveAi(); renderAiStatus(); $('#configMsg').textContent = 'Settings saved locally.'}; $('#clearAi').onclick = () => {ai.key = ''; $('#apiKey').value = ''; saveAi(); renderAiStatus(); $('#configMsg').textContent = 'API key removed.'}; $('#testAi').onclick = async () => {const key = $('#apiKey').value || ai.key; if (!key) return $('#configMsg').textContent = 'Enter API key first.'; ai.provider = $('#provider').value; ai.model = $('#model').value; ai.url = $('#customUrl').value; ai.key = key; $('#configMsg').textContent = 'Testing…'; try {$('#configMsg').textContent = 'Connection OK: ' + (await requestAi('Reply OK', {name: 'test', messages: [{me: false, text: 'Ping'}]})).slice(0, 80)} catch (e) {$('#configMsg').textContent = 'Connection failed: ' + e.message} }; $('#provider').value = ai.provider; syncModels(); $('#customUrl').value = ai.url || ''; $('#sideToggle').onclick = () => {state.side = !state.side; save(); renderSidebar()}; $('#panelToggle').onclick = () => {state.panel = !state.panel; save(); renderTabs()}; $('#rightClose').onclick = () => {state.panel = false; save(); renderTabs()}; $('#themeToggle').onclick = () => {state.theme = state.theme === 'dark' ? 'light' : 'dark'; save(); render()}; $('#convFilter').oninput = renderSidebar; $('#globalSearch').oninput = e => {const q = e.target.value.trim().toLowerCase(); if (!q) return; for (const sid of state.enabled) {const t = (state.threads[sid] || []).find(t => t.name.toLowerCase().includes(q) || t.messages.some(m => m.text.toLowerCase().includes(q))); if (t) {state.active = sid; state.selected[sid] = t.id; render(); break} } }; $('#newConv').onclick = () => {const name = prompt('Name of new conversation:'); if (!name?.trim()) return; const isGroupChat = confirm('Create as a group chat? (Cancel = individual chat)'); const t = {id: 'c' + Date.now(), name: name.trim(), isGroup: isGroupChat, messages: [], unread: 0, flags: {}, members: isGroupChat ? [{id: 'self', name: 'An Nguyen', role: 'You', blocked: false}] : []}; state.threads[state.active].unshift(t); state.selected[state.active] = t.id; save(); render()}; $('#split').onclick = () => {state.split = !state.split; save(); renderMain()}; $('#presence').onclick = () => {const vals = ['Online', 'Busy', 'Away']; state.presence = vals[(vals.indexOf(state.presence) + 1) % 3]; $('#presence').textContent = (state.presence === 'Online' ? '🟢' : state.presence === 'Busy' ? '🟠' : '⚪') + ' ' + state.presence; save()}; $('#settingsBtn').onclick = openServices; $('#shortcuts').onclick = () => {$('#modalTitle').textContent = 'Keyboard shortcuts'; $('#modalContent').textContent = 'Ctrl+B: Toggle sidebar · Ctrl+I: Toggle info panel · Ctrl+F: Search · Ctrl+,: Settings · Esc: Close dialog · Enter: Send · Shift+Enter: New line'; $('#modalbg').classList.add('show')}; $('#modalClose').onclick = () => $('#modalbg').classList.remove('show'); $('#modalbg').onclick = e => {if (e.target.id === 'modalbg') e.target.classList.remove('show')}; document.addEventListener('keydown', e => {if (e.key === 'Escape') $('#modalbg').classList.remove('show'); if (!(e.ctrlKey || e.metaKey)) return; if (e.key === 'b') {e.preventDefault(); $('#sideToggle').click()} if (e.key === 'i') {e.preventDefault(); $('#panelToggle').click()} if (e.key === 'f') {e.preventDefault(); $('#globalSearch').focus()} if (e.key === ',') {e.preventDefault(); openServices()} }); ensure(); $('#rail').classList.toggle('expanded', localStorage.getItem('franz-rail-expanded') === 'true'); render(); syncAiSend()})();
-    </script>
-</body>
-
-</html>
+QChat V1: Bước 9 - Chuẩn hóa tài liệu kiến trúc
+✅ Các quyết định thiết kế từ Bước 1 đến Bước 8 đã được thống nhất.
+
+Bước 9 tập trung chuyển những quyết định đó thành bộ đặc tả kỹ thuật để lập trình viên hoặc AI Agent có thể triển khai QChat mà không phải thiết kế lại từ đầu.
+
+1. Cấu trúc tài liệu QChat V1
+Bộ tài liệu được tổ chức như sau:
+
+Tài liệu	Nội dung
+README.md	Giới thiệu và hướng dẫn sử dụng bộ tài liệu
+ARCHITECTURE.md	Kiến trúc tổng thể Desktop, API Server, Runtime Worker
+DATABASE.md	PostgreSQL schema, quan hệ dữ liệu, ràng buộc
+API_SPEC.md	REST API, WebSocket, hợp đồng giao tiếp
+PROVIDER_SPEC.md	Provider Adapter, Capability, Telegram và Zalo
+SECURITY.md	Xác thực, phân quyền, Session và chính sách không lưu tin nhắn
+ROADMAP.md	Lộ trình triển khai và tiêu chí nghiệm thu
+content.md	Lịch sử quyết định và hướng dẫn tiếp tục phát triển
+2. Các nguyên tắc kiến trúc được giữ nguyên
+Thành phần	Công nghệ / Kiến trúc
+Desktop	Electron + React + TypeScript
+Embedded UI	WebContentsView
+Workspace	Một tài khoản cho mỗi Workspace
+Workspace Scheduler	Adaptive
+Provider	Multi-Adapter, Capability-Based
+Provider V1	Telegram + Zalo
+Session	Hybrid, Multi-Device
+Backend	Rust + Axum + Tokio
+Server	API Server + Runtime Worker
+Database	PostgreSQL + SQLx
+Ownership	Personal + Organization
+Subscription	Hybrid
+Cloud Runtime	Always On, On Demand, Scheduled
+Lưu trữ tin nhắn	Không
+3. Các vấn đề phải được đặc tả rõ
+Để tài liệu đủ khả năng chuyển sang lập trình, cần xác định cụ thể:
+
+Workspace State Machine: Các trạng thái và chuyển đổi hợp lệ.
+Provider Contract: Interface, capability và chuẩn sự kiện.
+Session Ownership: Quyền quản lý phiên trên từng thiết bị và Cloud.
+Runtime Coordination: Lease, fencing token và xử lý Worker lỗi.
+Database Constraints: Khóa ngoại, unique constraint và quyền sở hữu.
+API Authorization: Phân quyền User, Organization và Workspace.
+Zero Message Persistence: Kiểm thử database, log, cache và dữ liệu website nhúng.
+Đặc biệt, với Zalo Web, cần kiểm chứng việc lưu dữ liệu của Chromium trước khi khẳng định QChat không lưu nội dung chat trên thiết bị.
+
+4. Trạng thái Bước 9
+Nội dung và cấu trúc tài liệu đã được xác định, nhưng chưa hoàn tất việc xuất bộ tệp.
+
+Công cụ tạo tệp gặp lỗi môi trường, nên tôi chưa thể cung cấp gói ZIP hợp lệ. Tôi không xem Bước 9 là hoàn thành cho đến khi bộ tài liệu được tạo và bàn giao.
+
+Tiến độ
+Giai đoạn	Trạng thái
+Bước 1-8: Thiết kế kiến trúc	✅ Hoàn thành
+Bước 9: Xác định bộ đặc tả	✅ Hoàn thành
+Bước 9: Tạo và đóng gói tài liệu	⏳ Chưa hoàn thành
+Bước 10: Triển khai mã nguồn	Chưa bắt đầu
+Chúng ta vẫn giữ nguyên các quyết định kiến trúc đã chốt. Chưa chuyển sang viết code QChat.
+
+
+
+
+
+
+Viết nội dung ARCHITECTURE.md
+
+Reasoned for 1m 40s
+QChat V1: ARCHITECTURE.md
+Tài liệu này tổng hợp các quyết định đã thống nhất từ Bước 1 đến Bước 8, làm cơ sở triển khai QChat Desktop và Core Server.
+
+Tôi đã chuẩn bị nội dung đặc tả, nhưng công cụ ghi tệp đang gặp lỗi nên chưa thể cung cấp tệp ARCHITECTURE.md để tải xuống.
+
+Cấu trúc nội dung
+Mục	Nội dung
+1	Tổng quan, mục tiêu và phạm vi QChat
+2	Các quyết định kiến trúc đã chốt
+3	Kiến trúc tổng thể Desktop, Server và Provider
+4	Workspace Manager và Adaptive Scheduling
+5	Provider Adapter Architecture
+6	Hybrid Session và Multi-Device
+7	Core Server: API Server + Runtime Worker
+8	Luồng dữ liệu và xử lý sự kiện
+9	PostgreSQL Database Architecture
+10	Security và Zero Message Persistence
+11	Triển khai và vận hành
+12	Tiêu chí nghiệm thu
+13	Rủi ro và quyết định kỹ thuật còn mở
+14	Lộ trình triển khai
+Những nguyên tắc bắt buộc
+Workspace: Một Workspace tương ứng một tài khoản Provider.
+Desktop: Electron + React + TypeScript, chỉ sử dụng WebContentsView cho Embedded Web.
+Backend: Rust + Axum + Tokio, gồm qchat-api và qchat-worker.
+Provider V1: Telegram Native trước, Zalo Embedded Web sau.
+Database: PostgreSQL chỉ lưu dữ liệu quản trị, cấu hình, session metadata và runtime metadata.
+Tin nhắn: Không lưu bền vững trong QChat; lịch sử được lấy từ Provider.
+Cloud Runtime: Hỗ trợ always_on, on_demand, scheduled, có kiểm tra entitlement.
+Ownership: Cá nhân hoặc tổ chức.
+Subscription: Theo User hoặc Organization.
+Lưu ý kỹ thuật quan trọng
+Chính sách không lưu tin nhắn phải được kiểm chứng trên cả Desktop và Server. Đặc biệt, website nhúng trong Electron có thể tự lưu dữ liệu vào IndexedDB, Cache Storage hoặc các vùng lưu trữ Chromium khác.
+
+Trạng thái: Nội dung đặc tả đã được xác định; thao tác tạo tệp chưa thành công. Tôi chưa đánh dấu tài liệu là đã bàn giao.
+
+
+
+
+
+
+Dán toàn bộ nội dung ARCHITECTURE.md
+Dưới đây là toàn bộ nội dung ARCHITECTURE.md cho QChat V1, tổng hợp các quyết định kiến trúc đã thống nhất từ Bước 1 đến Bước 8.
+
+Nội dung được trình bày dưới dạng Markdown, có thể sao chép trực tiếp vào tệp ARCHITECTURE.md trong repository QChat.
+
+QChat V1 - System Architecture
+Version: 1.0.0
+Status: Architecture Approved - Design Baseline
+Last Updated: 2026-12-15
+Project: QChat
+Architecture: Workspace-Centric Hybrid Multi-Provider Chat
+Backend: Rust + Axum + Tokio
+Desktop: Electron + React + TypeScript
+Database: PostgreSQL
+Message Storage: No Persistent Message Storage
+
+1. Tổng quan dự án
+1.1. Giới thiệu
+QChat là ứng dụng quản lý và sử dụng nhiều nền tảng nhắn tin trong cùng một môi trường làm việc.
+
+QChat cho phép người dùng kết nối nhiều tài khoản từ các nền tảng như:
+
+Telegram
+Zalo
+Facebook Messenger
+WhatsApp
+Các nền tảng khác trong tương lai
+Các tài khoản được tổ chức thành những Workspace độc lập.
+
+Mỗi Workspace có:
+
+Một tài khoản Provider.
+Một phiên đăng nhập riêng.
+Một danh sách hội thoại riêng.
+Các cuộc trò chuyện cá nhân.
+Các nhóm chat.
+Các kênh hoặc fanpage nếu Provider hỗ trợ.
+Một cấu hình hoạt động riêng.
+QChat không xây dựng hệ thống lưu trữ lịch sử tin nhắn.
+
+Nội dung tin nhắn và lịch sử hội thoại được lấy từ nền tảng gốc thông qua API hoặc hiển thị bằng giao diện web chính thức.
+
+1.2. Mục tiêu
+QChat hướng đến những mục tiêu:
+
+Quản lý nhiều tài khoản nhắn tin trong một ứng dụng.
+Hỗ trợ nhiều Workspace cùng sử dụng một Provider.
+Cung cấp giao diện Native và Embedded Web.
+Không lưu trữ nội dung tin nhắn trong hệ thống QChat.
+Hỗ trợ Local Runtime và Cloud Runtime.
+Cho phép Workspace hoạt động khi Desktop tắt theo gói đăng ký.
+Hỗ trợ nhiều thiết bị.
+Hỗ trợ người dùng cá nhân và tổ chức.
+Dễ dàng bổ sung Provider mới.
+Có khả năng mở rộng khi số lượng người dùng tăng.
+1.3. Các nguyên tắc cốt lõi
+AR-001: Workspace Independence
+Mỗi Workspace tương ứng một tài khoản Provider.
+
+Hai tài khoản cùng sử dụng Telegram vẫn là hai Workspace độc lập.
+
+AR-002: Zero Persistent Message Storage
+QChat không chủ động lưu trữ:
+
+Nội dung tin nhắn.
+Lịch sử hội thoại.
+Hình ảnh chat.
+Video chat.
+File đính kèm.
+Nội dung các sự kiện tin nhắn.
+Dữ liệu tin nhắn chỉ tồn tại trong bộ nhớ cần thiết để xử lý và hiển thị.
+
+Giới hạn: Các website nhúng có thể tự ghi dữ liệu xuống ổ đĩa. Vì vậy, chính sách này phải được kiểm chứng trên từng Provider trước khi công bố khả năng không lưu tin nhắn tuyệt đối.
+
+AR-003: Provider Independence
+QChat Core không phụ thuộc trực tiếp vào Telegram, Zalo hoặc Messenger.
+
+Mọi kết nối được thực hiện thông qua Provider Adapter.
+
+AR-004: Hybrid Architecture
+QChat hỗ trợ:
+
+Local Runtime.
+Cloud Runtime.
+Native UI.
+Embedded Web UI.
+AR-005: Capability-Based Integration
+Mỗi Adapter khai báo những chức năng thực tế mà nó hỗ trợ.
+
+Không bắt buộc tất cả Provider phải cung cấp cùng một bộ chức năng.
+
+AR-006: Security by Design
+Thông tin xác thực, phiên đăng nhập và quyền truy cập phải được kiểm soát độc lập.
+
+AR-007: Modular Architecture
+Các module được tổ chức độc lập, có hợp đồng giao tiếp rõ ràng.
+
+QChat V1 không sử dụng kiến trúc microservices toàn diện.
+
+2. Các quyết định kiến trúc đã thống nhất
+Thành phần	Quyết định
+Workspace	Một Workspace tương ứng một tài khoản
+Conversation	Danh sách riêng theo Workspace
+UI Architecture	Hybrid
+Desktop	Electron
+Frontend	React + TypeScript
+State Management	Zustand
+Styling	Tailwind CSS
+Embedded Web	WebContentsView
+Workspace Management	Adaptive
+Provider Architecture	Multi-Provider, Multi-Adapter
+Adapter Selection	Hybrid
+Provider V1	Telegram + Zalo
+Session Architecture	Hybrid
+Multi-Device	Hybrid
+Backend Language	Rust
+HTTP Framework	Axum
+Async Runtime	Tokio
+Database	PostgreSQL
+Database Access	SQLx
+API Server	Tiến trình độc lập
+Runtime Worker	Tiến trình độc lập
+Cloud Runtime	Configurable
+Workspace Ownership	Hybrid
+Subscription	Hybrid
+Message Persistence	Không
+Deployment V1	Docker Compose
+3. Kiến trúc tổng thể
+3.1. Các thành phần chính
+QChat được chia thành ba hệ thống:
+
+QChat Desktop.
+QChat Core Server.
+Provider Integration Layer.
+Sơ đồ tổng thể
+
+
+                        QCHAT SYSTEM
+                             |
+          +------------------+------------------+
+          |                                     |
+     QChat Desktop                         QChat Server
+          |                                     |
+     Electron Main                         QChat API
+          |                                     |
+     Workspace Manager                    Control Plane
+          |                                     |
+     Session Manager                     PostgreSQL
+          |                                     |
+     Provider Runtime Bridge             Runtime Coordinator
+          |                                     |
+          |                                QChat Worker
+          |                                     |
+          +------------------+------------------+
+                             |
+                       Provider Layer
+                             |
+          +------------------+------------------+
+          |                  |                  |
+       Telegram             Zalo             Messenger
+          |                  |                  |
+       Native API          Web/OA             Web/API
+Đây là kiến trúc logic.
+
+Local Runtime có thể kết nối trực tiếp đến Provider mà không đi qua QChat Server.
+
+Cloud Runtime kết nối Provider thông qua Runtime Worker.
+
+3.2. Nguyên tắc phân tách
+QChat Desktop chịu trách nhiệm:
+
+Giao diện.
+Workspace cục bộ.
+Local Session.
+Embedded Web.
+Native Chat UI.
+Điều phối tài nguyên Desktop.
+QChat Server chịu trách nhiệm:
+
+Người dùng.
+Tổ chức.
+Workspace Configuration.
+Subscription.
+Entitlement.
+Cloud Runtime.
+Cloud Session.
+Device Management.
+Điều phối sự kiện Cloud.
+Provider Adapter chịu trách nhiệm:
+
+Kết nối nền tảng.
+Xác thực.
+Đọc danh sách hội thoại.
+Đọc lịch sử khi được phép.
+Gửi tin nhắn.
+Nhận sự kiện.
+Chuẩn hóa dữ liệu.
+4. QChat Desktop Architecture
+4.1. Công nghệ
+Thành phần	Công nghệ
+Desktop Framework	Electron
+Frontend	React
+Language	TypeScript
+State Management	Zustand
+UI Styling	Tailwind CSS
+Embedded Browser	WebContentsView
+Local Communication	Electron IPC
+Cloud Communication	HTTPS + WebSocket
+Credential Protection	OS Credential Manager
+4.2. Cấu trúc Desktop
+
+
+QChat Desktop
+|
++-- Electron Main Process
+|   |
+|   +-- Workspace Manager
+|   +-- Session Manager
+|   +-- Provider Runtime Bridge
+|   +-- WebContentsView Manager
+|   +-- Resource Manager
+|   +-- IPC Controller
+|
++-- Preload
+|   |
+|   +-- Secure IPC Bridge
+|
++-- React Renderer
+    |
+    +-- Workspace Sidebar
+    +-- Conversation List
+    +-- Conversation View
+    +-- Workspace Settings
+    +-- Account Settings
+    +-- Notification Center
+4.3. Electron Main Process
+Electron Main Process là nơi quản lý các thành phần đặc quyền.
+
+Các nhiệm vụ:
+
+Tạo và hủy Workspace Runtime.
+Quản lý WebContentsView.
+Quản lý Session Partition.
+Điều phối Local Provider Adapter.
+Quản lý tài nguyên.
+Quản lý vòng đời ứng dụng.
+Giao tiếp với QChat Server.
+React Renderer không trực tiếp truy cập các API đặc quyền của Electron.
+
+Mọi thao tác phải thông qua Secure IPC Bridge.
+
+5. Workspace Architecture
+5.1. Định nghĩa Workspace
+Một Workspace là một môi trường làm việc độc lập liên kết với một tài khoản Provider.
+
+Ví dụ:
+
+
+
+QChat User
+|
++-- Workspace 001
+|   +-- Telegram Account A
+|
++-- Workspace 002
+|   +-- Telegram Account B
+|
++-- Workspace 003
+|   +-- Zalo Account A
+|
++-- Workspace 004
+|   +-- Zalo Account B
+|
++-- Workspace 005
+    +-- Messenger Account A
+Mỗi Workspace có:
+
+Workspace ID.
+Provider ID.
+Adapter ID.
+Account Identifier.
+Session Reference.
+UI Mode.
+Runtime Mode.
+Runtime Policy.
+Connection Status.
+5.2. Workspace Configuration
+
+
+interface WorkspaceConfig {
+  id: string;
+ 
+  name: string;
+ 
+  providerId: string;
+  adapterId: string;
+ 
+  accountIdentifier?: string;
+ 
+  uiMode: "native" | "embedded";
+ 
+  runtimeMode: "local" | "cloud";
+ 
+  enabled: boolean;
+ 
+  configVersion: number;
+ 
+  createdAt: number;
+  updatedAt: number;
+}
+accountIdentifier có thể chưa tồn tại khi Workspace mới được tạo và chưa hoàn tất đăng nhập.
+
+5.3. Workspace Manager
+Workspace Manager chạy trong Electron Main Process.
+
+Gồm năm module:
+
+Module	Nhiệm vụ
+Workspace Registry	Quản lý Workspace
+Workspace Lifecycle	Quản lý vòng đời
+Workspace Scheduler	Điều phối hoạt động
+Workspace Resource Manager	Kiểm soát tài nguyên
+Workspace Event Dispatcher	Điều phối sự kiện
+5.4. Workspace Lifecycle
+Các trạng thái:
+
+
+
+CREATED
+AUTH_REQUIRED
+CONNECTING
+ONLINE
+IDLE
+SUSPENDED
+DISCONNECTED
+ERROR
+STOPPED
+Luồng cơ bản:
+
+
+
+CREATED
+   |
+   v
+AUTH_REQUIRED
+   |
+   v
+CONNECTING
+   |
+   v
+ONLINE
+   |
+   +----> IDLE
+   |
+   +----> SUSPENDED
+   |
+   +----> DISCONNECTED
+   |
+   +----> ERROR
+   |
+   v
+STOPPED
+Đây là mô hình khái niệm. Các chuyển trạng thái hợp lệ, điều kiện bảo vệ và hành động khôi phục sẽ được định nghĩa trong hợp đồng Workspace Lifecycle khi triển khai.
+
+5.5. Adaptive Workspace Management
+QChat sử dụng chính sách Adaptive.
+
+Active Workspace
+Được ưu tiên hiển thị.
+Được ưu tiên tài nguyên.
+Duy trì kết nối khi khả thi.
+Background Native Workspace
+Có thể tiếp tục kết nối.
+Nhận sự kiện khi Adapter hỗ trợ.
+Không nhất thiết phải hiển thị giao diện.
+Background Embedded Workspace
+Có thể duy trì WebContentsView.
+Có thể tạm ngưng theo tài nguyên.
+Có thể khởi tạo lại khi cần.
+Cloud Workspace
+Runtime chạy trên Server.
+Không phụ thuộc Desktop đang hiển thị Workspace nào.
+Tuân thủ Subscription và Runtime Policy.
+Nguyên tắc: Chuyển Workspace không đồng nghĩa đăng xuất hoặc ngắt kết nối.
+
+6. Hybrid UI Architecture
+QChat hỗ trợ hai phương thức hiển thị.
+
+6.1. Native UI
+Native UI được sử dụng khi Provider có API phù hợp.
+
+Luồng dữ liệu:
+
+
+
+Provider API
+    |
+    v
+Provider Adapter
+    |
+    v
+Event Normalizer
+    |
+    v
+Workspace Runtime
+    |
+    v
+React Chat UI
+Native UI có thể hỗ trợ:
+
+Danh sách hội thoại.
+Đọc tin nhắn.
+Gửi tin nhắn.
+Nhóm chat.
+Thông tin thành viên.
+File đính kèm.
+Tính năng thực tế phụ thuộc Capability của Adapter.
+
+6.2. Embedded Web UI
+Embedded Web sử dụng Electron WebContentsView.
+
+
+
+Provider Website
+       |
+       v
+WebContentsView
+       |
+       v
+QChat Workspace Container
+Ví dụ:
+
+Zalo Web.
+Telegram Web.
+Messenger Web.
+Embedded Web giữ giao diện gốc của nền tảng.
+
+QChat không mặc định có quyền truy cập trực tiếp vào dữ liệu hội thoại bên trong website.
+
+6.3. UI Mode
+
+
+type WorkspaceUIMode =
+  | "native"
+  | "embedded";
+UI Mode độc lập với Runtime Mode.
+
+Một Workspace Native có thể sử dụng Local Runtime hoặc Cloud Runtime nếu Adapter hỗ trợ.
+
+7. Provider Adapter Architecture
+7.1. Mục tiêu
+Provider Adapter giúp QChat tích hợp nền tảng mới mà không thay đổi Core Architecture.
+
+QChat sử dụng:
+
+Multi-Provider, Multi-Adapter, Capability-Based Architecture.
+
+7.2. Provider và Adapter
+Provider là nền tảng.
+
+Adapter là phương thức kết nối.
+
+Ví dụ:
+
+
+
+Telegram Provider
+|
++-- Telegram MTProto Adapter
++-- Telegram Bot API Adapter
++-- Telegram Web Adapter
+ 
+Zalo Provider
+|
++-- Zalo Web Adapter
++-- Zalo OA Adapter
+7.3. Provider Registry
+Provider Registry quản lý:
+
+Provider ID.
+Provider Name.
+Adapter List.
+Adapter Version.
+Adapter Status.
+Capability Definition.
+Ví dụ:
+
+
+
+{
+  "id": "telegram",
+  "name": "Telegram",
+  "adapters": [
+    "telegram-mtproto",
+    "telegram-bot",
+    "telegram-web"
+  ]
+}
+ 
+7.4. Adapter Interface
+Hợp đồng logic:
+
+
+
+interface ProviderAdapter {
+  readonly id: string;
+ 
+  readonly providerId: string;
+ 
+  getCapabilities(): ProviderCapabilities;
+ 
+  initialize(
+    context: AdapterContext
+  ): Promise<void>;
+ 
+  connect(): Promise<void>;
+ 
+  disconnect(): Promise<void>;
+ 
+  getStatus(): Promise<ConnectionStatus>;
+ 
+  dispose(): Promise<void>;
+}
+Các chức năng bổ sung được chia thành interface độc lập:
+
+
+
+ConversationAdapter
+MessageAdapter
+HistoryAdapter
+GroupAdapter
+EventAdapter
+AttachmentAdapter
+EmbeddedViewAdapter
+Adapter chỉ triển khai những chức năng thực sự hỗ trợ.
+
+7.5. Capability Model
+Các nhóm Capability:
+
+Nhóm	Chức năng
+Authentication	Đăng nhập, đăng xuất
+Conversations	Danh sách hội thoại
+Messages	Đọc, gửi, sửa, xóa
+History	Truy xuất lịch sử
+Groups	Nhóm và thành viên
+Events	Nhận sự kiện
+Attachments	File và media
+Runtime	Local, Cloud
+UI	Native, Embedded
+Capability cần hỗ trợ điều kiện sử dụng.
+
+Ví dụ, khả năng gửi tin nhắn có thể phụ thuộc loại hội thoại, quyền API hoặc giới hạn của Provider.
+
+7.6. Adapter Selection
+QChat sử dụng Hybrid Adapter Selection.
+
+Quy trình:
+
+Người dùng chọn Provider.
+Người dùng chọn loại tài khoản.
+QChat kiểm tra Adapter khả dụng.
+QChat đề xuất Adapter.
+Người dùng chọn phương thức hợp lệ.
+QChat thực hiện xác thực.
+Không tự động thay đổi Adapter khi cần thay đổi quyền hoặc phương thức đăng nhập.
+
+7.7. Provider V1
+Hai Provider đầu tiên:
+
+Telegram
+Ưu tiên Native Adapter sử dụng API phù hợp với tài khoản người dùng.
+
+Mục tiêu:
+
+Đăng nhập.
+Danh sách hội thoại.
+Nhóm chat.
+Lịch sử tin nhắn.
+Gửi và nhận tin nhắn.
+Đồng bộ sự kiện.
+Telegram Bot API được xem là Adapter riêng với phạm vi quyền khác.
+
+Zalo
+Ưu tiên Embedded Web cho tài khoản cá nhân.
+
+Mục tiêu:
+
+Đăng nhập Zalo Web.
+Quản lý nhiều tài khoản.
+Session Isolation.
+Workspace Switching.
+Adaptive Resource Management.
+Zalo OA API được đánh giá riêng theo quyền tích hợp được cấp.
+
+8. Session Manager Architecture
+8.1. Các loại Session
+QChat phân biệt:
+
+QChat Session.
+Workspace Session.
+Provider Session.
+QChat Session
+Dùng để xác thực người dùng vào QChat.
+
+Workspace Session
+Quản lý trạng thái phiên của Workspace.
+
+Provider Session
+Chứa hoặc tham chiếu thông tin xác thực với nền tảng gốc.
+
+Ba loại Session không được đồng nhất.
+
+8.2. Hybrid Session Policy
+QChat hỗ trợ:
+
+Native Local Session.
+Embedded Persistent Session.
+Embedded Private Session.
+Cloud Session.
+Native Local Session
+Credential được bảo vệ bằng cơ chế lưu trữ bí mật của hệ điều hành.
+
+Embedded Persistent Session
+Sử dụng Electron Session Partition riêng.
+
+Ví dụ:
+
+
+
+const partition =
+  `persist:qchat-ws-${workspaceId}`;
+Persistent Session giúp duy trì đăng nhập nhưng có thể lưu dữ liệu website xuống ổ đĩa.
+
+Embedded Private Session
+Sử dụng session không lưu bền vững khi khả thi.
+
+Có thể yêu cầu đăng nhập lại sau khi đóng ứng dụng.
+
+Cloud Session
+Credential được bảo vệ trên Server.
+
+PostgreSQL chỉ lưu Credential Reference.
+
+8.3. Session Isolation
+Mỗi Workspace phải có:
+
+Session ID riêng.
+Credential Reference riêng.
+Cookie Store riêng.
+Authentication Status riêng.
+Lifecycle riêng.
+Không chia sẻ cookie hoặc token giữa các Workspace.
+
+8.4. Hybrid Multi-Device
+Một người dùng QChat có thể đăng nhập trên nhiều thiết bị.
+
+Ví dụ:
+
+
+
+QChat User
+|
++-- Desktop PC
+|   +-- Local Session A
+|
++-- Laptop
+|   +-- Local Session B
+|
++-- Cloud
+    +-- Cloud Session C
+Workspace Configuration được đồng bộ.
+
+Provider Session không mặc định được đồng bộ giữa thiết bị.
+
+8.5. Runtime Ownership
+Cloud Workspace có một Runtime Owner chính.
+
+Runtime Ownership được kiểm soát bằng lease.
+
+Các Local Session trên nhiều thiết bị có thể cùng tồn tại nếu Provider cho phép.
+
+8.6. Session Security
+Các yêu cầu:
+
+Không lưu token trong React State.
+Không ghi credential vào log.
+Không chia sẻ session giữa Workspace.
+Không tự động chuyển Local Session lên Cloud.
+Hỗ trợ thu hồi Session.
+Kiểm soát cache Embedded Web.
+Kiểm tra quyền trước khi kích hoạt Cloud Session.
+9. QChat Core Server Architecture
+9.1. Tổng quan
+QChat Core Server sử dụng:
+
+Rust.
+Tokio.
+Axum.
+PostgreSQL.
+SQLx.
+WebSocket.
+Core Server gồm hai tiến trình:
+
+
+
+qchat-api
+qchat-worker
+Hai tiến trình thuộc cùng một Rust Workspace nhưng có vòng đời độc lập.
+
+9.2. Control Plane
+Control Plane chạy chủ yếu trong qchat-api.
+
+Các module:
+
+Module	Chức năng
+Identity Service	Xác thực
+User Service	Quản lý người dùng
+Organization Service	Quản lý tổ chức
+Workspace Service	Quản lý Workspace
+Device Service	Quản lý thiết bị
+Provider Registry	Quản lý Provider
+Subscription Service	Gói đăng ký
+Entitlement Service	Quyền sử dụng
+WebSocket Gateway	Giao tiếp thời gian thực
+9.3. Runtime Plane
+Runtime Plane chạy chủ yếu trong qchat-worker.
+
+Các module:
+
+Module	Chức năng
+Runtime Manager	Quản lý Cloud Runtime
+Connection Coordinator	Điều phối kết nối
+Provider Worker	Chạy Adapter
+Cloud Session Service	Quản lý Cloud Session
+Event Router	Điều phối sự kiện
+Health Monitor	Theo dõi trạng thái
+9.4. Cloud Runtime Policy
+QChat hỗ trợ ba chế độ.
+
+Always On
+
+
+always_on
+Runtime duy trì kết nối khi Desktop tắt.
+
+On Demand
+
+
+on_demand
+Runtime hoạt động khi có yêu cầu hợp lệ.
+
+Scheduled
+
+
+scheduled
+Runtime hoạt động theo lịch cấu hình.
+
+Lịch cần có:
+
+Múi giờ.
+Thời điểm bắt đầu.
+Thời điểm kết thúc.
+Ngày hoạt động.
+Chính sách xử lý thay đổi giờ mùa hè nếu áp dụng.
+9.5. Entitlement Enforcement
+Trước khi kích hoạt Cloud Runtime:
+
+Xác thực User.
+Kiểm tra Workspace.
+Kiểm tra quyền truy cập.
+Kiểm tra Subscription.
+Kiểm tra Entitlement.
+Kiểm tra Adapter Capability.
+Kiểm tra Cloud Runtime Quota.
+Khởi chạy Runtime nếu hợp lệ.
+Quyền phải được thực thi tại Server.
+
+9.6. Runtime Lease
+Một Cloud Workspace chỉ có một Cloud Runtime Owner chính tại một thời điểm.
+
+Lease Metadata:
+
+
+
+workspace_id
+worker_id
+fencing_generation
+lease_expires_at
+last_renewed_at
+ 
+PostgreSQL là nguồn quản lý lease trong V1.
+
+Fencing Generation phải tăng khi quyền sở hữu được chuyển giao.
+
+Worker cũ phải bị ngăn thực hiện thao tác sau khi mất quyền.
+
+Đối với API bên ngoài không hỗ trợ fencing, cần kiểm soát quyền trước thao tác và quản lý kết nối cũ an toàn.
+
+10. Event Architecture
+10.1. Mục tiêu
+QChat cần chuẩn hóa sự kiện từ các Provider.
+
+Các loại sự kiện:
+
+
+
+connection.connected
+connection.disconnected
+connection.error
+ 
+conversation.created
+conversation.updated
+conversation.deleted
+ 
+message.created
+message.updated
+message.deleted
+ 
+group.member_joined
+group.member_left
+ 
+session.expired
+runtime.started
+runtime.stopped
+10.2. Event Envelope
+Ví dụ:
+
+
+
+{
+  "event_id": "evt_001",
+  "workspace_id": "ws_001",
+  "provider_id": "telegram",
+  "adapter_id": "telegram-mtproto",
+  "event_type": "message.created",
+  "timestamp": 1797300000,
+  "payload": {
+    "conversation_id": "chat_001",
+    "message_id": "msg_001",
+    "sender_id": "user_001",
+    "text": "Hello QChat"
+  }
+}
+Đây là dữ liệu minh họa.
+
+Payload chứa nội dung tin nhắn chỉ được xử lý trong bộ nhớ.
+
+10.3. Local Event Flow
+
+
+Provider API
+    |
+    v
+Local Adapter
+    |
+    v
+Event Normalizer
+    |
+    v
+Workspace Event Dispatcher
+    |
+    v
+React UI
+10.4. Cloud Event Flow
+
+
+Provider API
+    |
+    v
+QChat Worker
+    |
+    v
+Event Normalizer
+    |
+    v
+Volatile Event Router
+    |
+    v
+Authenticated Internal Transport
+    |
+    v
+QChat API WebSocket Gateway
+    |
+    v
+QChat Desktop
+10.5. In-Memory Event Routing
+QChat không sử dụng hàng đợi bền vững chứa nội dung tin nhắn.
+
+Không lưu message payload vào:
+
+PostgreSQL.
+Kafka.
+RabbitMQ durable queue.
+Redis Streams.
+Application logs.
+Các hàng đợi trong RAM phải có giới hạn dung lượng và cơ chế backpressure.
+
+10.6. Offline Behavior
+Khi Desktop offline:
+
+Cloud Runtime có thể tiếp tục hoạt động.
+Event Router không lưu lịch sử sự kiện tin nhắn.
+Một số sự kiện có thể bị bỏ lỡ.
+Khi Desktop kết nối lại, QChat lấy lịch sử từ Provider nếu được hỗ trợ.
+Không bảo đảm khôi phục toàn bộ tin nhắn nếu Provider không hỗ trợ truy xuất lịch sử.
+
+11. Database Architecture
+11.1. Công nghệ
+QChat sử dụng:
+
+
+
+PostgreSQL
+SQLx
+Versioned Migrations
+Một PostgreSQL Database được chia thành nhiều domain schema.
+
+11.2. Database Schema
+
+
+qchat_db
+|
++-- identity
++-- workspace
++-- provider
++-- session
++-- billing
++-- runtime
++-- sync
++-- audit
+ 
+11.3. Identity Schema
+Các bảng:
+
+
+
+identity.users
+identity.organizations
+identity.organization_members
+identity.devices
+identity.user_sessions
+11.4. Workspace Schema
+Các bảng:
+
+
+
+workspace.workspaces
+workspace.workspace_settings
+workspace.workspace_members
+workspace.workspace_roles
+Workspace có thể thuộc User hoặc Organization.
+
+11.5. Provider Schema
+Các bảng:
+
+
+
+provider.providers
+provider.adapters
+provider.adapter_capabilities
+11.6. Session Schema
+Các bảng:
+
+
+
+session.provider_sessions
+session.credential_references
+Không lưu token plaintext.
+
+11.7. Billing Schema
+Các bảng:
+
+
+
+billing.plans
+billing.subscriptions
+billing.plan_entitlements
+Subscription có thể thuộc User hoặc Organization.
+
+11.8. Runtime Schema
+Các bảng:
+
+
+
+runtime.cloud_instances
+runtime.runtime_leases
+runtime.runtime_schedules
+11.9. Synchronization Schema
+Các bảng:
+
+
+
+sync.device_sync_state
+sync.provider_checkpoints
+Checkpoint chỉ được lưu nếu không chứa nội dung tin nhắn hoặc credential.
+
+11.10. Audit Schema
+
+
+audit.audit_events
+Audit chỉ chứa metadata quản trị được phép.
+
+Không chứa nội dung chat.
+
+12. Hybrid Ownership Architecture
+QChat hỗ trợ hai loại chủ sở hữu.
+
+12.1. Personal Workspace
+Workspace thuộc một User.
+
+Người dùng có quyền quản lý Workspace theo Subscription cá nhân.
+
+12.2. Organization Workspace
+Workspace thuộc Organization.
+
+Organization có thể cấp quyền cho nhiều thành viên.
+
+Các vai trò đề xuất:
+
+Role	Quyền
+Owner	Quản lý toàn bộ
+Admin	Quản lý Workspace
+Operator	Sử dụng Workspace
+Viewer	Chỉ xem trong phạm vi được phép
+Quyền truy cập Workspace không mặc định đồng nghĩa quyền truy cập Provider Credential.
+
+12.3. Database Ownership
+Khuyến nghị:
+
+
+
+owner_user_id
+owner_organization_id
+Sử dụng ràng buộc CHECK để bảo đảm chỉ một trường có giá trị.
+
+Không sử dụng một owner_id đa hình nếu điều đó làm mất tính toàn vẹn khóa ngoại.
+
+13. Hybrid Subscription Architecture
+Subscription có thể thuộc:
+
+User.
+Organization.
+Subscription cấp Entitlement cho các Workspace.
+
+13.1. Entitlement
+Ví dụ:
+
+
+
+workspace.create
+workspace.max_count
+ 
+workspace.local
+workspace.cloud
+ 
+cloud_runtime.max_count
+cloud_runtime.always_on
+cloud_runtime.scheduled
+13.2. Quota
+Quota được kiểm tra tại Server.
+
+Khi nhiều thiết bị đồng thời yêu cầu Cloud Runtime, việc cấp phát phải được xử lý bằng transaction hoặc cơ chế đồng bộ tương đương.
+
+13.3. Subscription Expiration
+Khi Subscription hết hạn:
+
+Entitlement Service cập nhật quyền.
+Runtime Manager nhận thay đổi.
+Các Cloud Runtime không còn quyền được dừng theo chính sách.
+Workspace Configuration vẫn được giữ theo chính sách dữ liệu.
+Provider Credential được xử lý theo chính sách bảo mật và thời hạn lưu giữ.
+14. Security Architecture
+14.1. Authentication
+QChat sử dụng cơ chế xác thực tiêu chuẩn.
+
+Có thể triển khai:
+
+OAuth 2.0.
+OpenID Connect.
+Password Authentication với Argon2id nếu tự quản lý mật khẩu.
+Không tự xây dựng giao thức xác thực riêng.
+
+14.2. Authorization
+Phân quyền theo:
+
+
+
+User
+Organization
+Workspace
+Role
+Entitlement
+Mọi API phải kiểm tra quyền truy cập tài nguyên.
+
+14.3. Credential Security
+Credential được mã hóa.
+Secret Store độc lập.
+Không lưu token plaintext.
+Không đưa token vào React State.
+Không ghi token vào log.
+Hỗ trợ thu hồi Credential.
+14.4. Electron Security
+Các nguyên tắc:
+
+contextIsolation được bật.
+nodeIntegration được tắt.
+Sử dụng sandbox khi tương thích.
+IPC có danh sách thao tác được phép.
+Kiểm tra nguồn gửi IPC.
+Không cung cấp API đặc quyền cho website không đáng tin cậy.
+Kiểm soát điều hướng và mở cửa sổ mới.
+14.5. Message Privacy
+QChat không chủ động lưu nội dung tin nhắn.
+
+Tuy nhiên, cần kiểm soát:
+
+Chromium Cache.
+IndexedDB.
+LocalStorage.
+Cache Storage.
+Service Worker Storage.
+Temporary Files.
+Crash Reports.
+Application Logs.
+Database Query Logs.
+14.6. Kiểm thử không lưu tin nhắn
+Quy trình đề xuất:
+
+Tạo tin nhắn kiểm thử chứa chuỗi định danh duy nhất.
+Mở Workspace.
+Đọc lịch sử.
+Gửi và nhận tin nhắn.
+Đóng và mở lại ứng dụng.
+Kiểm tra dữ liệu trên ổ đĩa.
+Kiểm tra PostgreSQL.
+Kiểm tra logs và crash reports.
+Kiểm tra backup.
+Ghi nhận các ngoại lệ do Provider tạo ra.
+Chỉ công bố đáp ứng chính sách không lưu tin nhắn sau khi vượt qua các bài kiểm thử tương ứng.
+
+15. Deployment Architecture
+15.1. Môi trường V1
+Tôi đề xuất sử dụng Docker Compose.
+
+Các thành phần:
+
+
+
+QChat Deployment
+|
++-- Reverse Proxy
+|
++-- qchat-api
+|
++-- qchat-worker
+|
++-- PostgreSQL
+|
++-- Secret Store
+Secret Store có thể là dịch vụ được quản lý riêng, không bắt buộc nằm trong cùng Docker Compose.
+
+15.2. API Server
+Nhiệm vụ:
+
+REST API.
+Authentication.
+Workspace Configuration.
+Subscription.
+Entitlement.
+WebSocket Gateway.
+15.3. Runtime Worker
+Nhiệm vụ:
+
+Cloud Provider Adapter.
+Cloud Session.
+Event Routing.
+Runtime Ownership.
+Connection Health.
+15.4. Monitoring
+Sử dụng:
+
+Structured Logging.
+Tracing.
+OpenTelemetry.
+Health Checks.
+Health endpoints đề xuất:
+
+
+
+/health/live
+/health/ready
+Monitoring không được ghi nội dung tin nhắn.
+
+16. Project Structure
+Cấu trúc repository đề xuất:
+
+
+
+qchat/
+|
++-- apps/
+|   |
+|   +-- desktop/
+|   |   |
+|   |   +-- electron/
+|   |   +-- renderer/
+|   |   +-- preload/
+|   |   +-- assets/
+|   |
+|   +-- server/
+|       |
+|       +-- api/
+|       +-- worker/
+|
++-- packages/
+|   |
+|   +-- workspace-contracts/
+|   +-- provider-contracts/
+|   +-- event-contracts/
+|   +-- api-contracts/
+|
++-- providers/
+|   |
+|   +-- telegram/
+|   |   +-- mtproto/
+|   |   +-- bot/
+|   |   +-- web/
+|   |
+|   +-- zalo/
+|       +-- web/
+|       +-- oa/
+|
++-- backend/
+|   |
+|   +-- crates/
+|   |   +-- qchat-domain/
+|   |   +-- qchat-auth/
+|   |   +-- qchat-workspace/
+|   |   +-- qchat-provider/
+|   |   +-- qchat-session/
+|   |   +-- qchat-subscription/
+|   |   +-- qchat-runtime/
+|   |   +-- qchat-events/
+|   |   +-- qchat-database/
+|   |
+|   +-- migrations/
+|
++-- infrastructure/
+|   +-- docker/
+|   +-- config/
+|
++-- docs/
+|   +-- ARCHITECTURE.md
+|   +-- DATABASE.md
+|   +-- API_SPEC.md
+|   +-- PROVIDER_SPEC.md
+|   +-- SECURITY.md
+|   +-- ROADMAP.md
+|   +-- content.md
+|
++-- README.md
+Đây là cấu trúc định hướng. Việc phân chia package TypeScript và crate Rust sẽ được tinh chỉnh khi triển khai.
+
+17. API Architecture
+17.1. REST API
+Base Path:
+
+
+
+/api/v1
+Các nhóm API:
+
+
+
+/auth
+/users
+/organizations
+/devices
+/workspaces
+/providers
+/adapters
+/subscriptions
+/entitlements
+/runtimes
+Ví dụ:
+
+
+
+GET    /api/v1/workspaces
+POST   /api/v1/workspaces
+GET    /api/v1/workspaces/{id}
+PATCH  /api/v1/workspaces/{id}
+DELETE /api/v1/workspaces/{id}
+17.2. WebSocket
+WebSocket được sử dụng để truyền:
+
+Workspace Status.
+Runtime Status.
+Session Events.
+Subscription Events.
+Provider Events khi Adapter hỗ trợ.
+Một Desktop có thể sử dụng một WebSocket Connection để nhận sự kiện từ nhiều Workspace.
+
+Server phải kiểm tra quyền đối với từng Workspace.
+
+17.3. API Versioning
+QChat sử dụng API Versioning.
+
+Ví dụ:
+
+
+
+/api/v1
+/api/v2
+Không thay đổi hợp đồng API hiện có theo cách phá vỡ tương thích mà không có chiến lược versioning.
+
+18. Reliability Architecture
+18.1. Reconnection
+Provider Adapter sử dụng cơ chế kết nối lại.
+
+Khuyến nghị:
+
+Exponential Backoff.
+Random Jitter.
+Tôn trọng Retry-After.
+Không liên tục thử đăng nhập khi credential không hợp lệ.
+18.2. Worker Recovery
+Khi Worker lỗi:
+
+Runtime Lease hết hạn.
+Runtime Coordinator xác định Workspace bị ảnh hưởng.
+Worker khả dụng nhận quyền.
+Khôi phục Session.
+Kết nối Provider.
+Đồng bộ dữ liệu nếu được hỗ trợ.
+18.3. Event Deduplication
+Sự kiện có thể được gửi trùng.
+
+QChat sử dụng khóa chống trùng dựa trên:
+
+
+
+workspaceId
++
+providerEventId
+Nếu Provider không có Event ID, Adapter xác định khóa phù hợp.
+
+Cache chống trùng được giới hạn trong RAM.
+
+18.4. Graceful Shutdown
+Khi Server dừng:
+
+Ngừng nhận yêu cầu mới.
+Dừng Runtime theo thứ tự.
+Giải phóng kết nối.
+Thu hồi lease phù hợp.
+Không ghi nội dung tin nhắn xuống ổ đĩa.
+19. Performance Architecture
+19.1. Desktop
+QChat phải hỗ trợ nhiều Workspace mà không cần tải đồng thời tất cả giao diện web.
+
+Sử dụng:
+
+Lazy Activation.
+Adaptive Scheduling.
+Resource Monitoring.
+Background Runtime.
+View Reuse khi an toàn.
+19.2. Server
+Cloud Runtime được quản lý theo Workspace.
+
+Không bắt buộc mỗi Workspace có một OS Process riêng.
+
+Tokio Task có thể phù hợp với Adapter thuần bất đồng bộ.
+
+Những Adapter cần mức độ cô lập cao có thể được triển khai trong tiến trình riêng.
+
+19.3. Scaling
+Giai đoạn đầu:
+
+
+
+1 API Server
+1 Runtime Worker
+1 PostgreSQL
+Khi số Workspace tăng:
+
+
+
+1 API Server
+N Runtime Workers
+1 PostgreSQL
+Đây là mô hình mở rộng logic, không phải cấu hình hiệu năng đã được kiểm chứng.
+
+Cần đo tải trước khi xác định số Workspace tối đa trên mỗi Worker.
+
+20. Testing Architecture
+Các nhóm kiểm thử bắt buộc:
+
+20.1. Unit Testing
+Workspace Lifecycle.
+Adapter Resolver.
+Capability Validation.
+Entitlement.
+Runtime Policy.
+Session State Machine.
+20.2. Integration Testing
+PostgreSQL.
+REST API.
+WebSocket.
+Runtime Coordinator.
+Provider Adapter.
+Session Manager.
+20.3. Security Testing
+Session Isolation.
+Credential Protection.
+Workspace Authorization.
+Organization Permission.
+IPC Security.
+Message Persistence Validation.
+20.4. Reliability Testing
+Network Disconnect.
+Worker Crash.
+Session Expiration.
+Subscription Expiration.
+Runtime Lease Expiration.
+Multi-Device Conflict.
+20.5. Provider Testing
+Telegram
+Đăng nhập.
+Danh sách hội thoại.
+Nhóm chat.
+Lịch sử.
+Gửi và nhận tin nhắn.
+Khôi phục kết nối.
+Zalo
+Đăng nhập Embedded Web.
+Nhiều tài khoản.
+Session Isolation.
+Workspace Switching.
+Resource Suspension.
+Cache Persistence.
+21. Acceptance Criteria
+QChat V1 phải đáp ứng các tiêu chí sau trước khi được xem là hoàn thành.
+
+ID	Tiêu chí
+AC-01	Tạo được nhiều Workspace
+AC-02	Hai Workspace cùng Provider hoạt động độc lập
+AC-03	Session không bị chia sẻ
+AC-04	Native UI hoạt động với Adapter phù hợp
+AC-05	Embedded Web hoạt động qua WebContentsView
+AC-06	Adaptive Workspace Management hoạt động
+AC-07	Workspace Configuration đồng bộ đa thiết bị
+AC-08	Cloud Runtime tuân thủ Subscription
+AC-09	Cloud Runtime hỗ trợ Always On
+AC-10	Cloud Runtime hỗ trợ On Demand
+AC-11	Cloud Runtime hỗ trợ Scheduled
+AC-12	Worker lỗi không làm API Server dừng
+AC-13	Runtime Lease kiểm soát quyền sở hữu
+AC-14	PostgreSQL không lưu nội dung chat
+AC-15	Logs không chứa nội dung chat
+AC-16	Credential được bảo vệ
+AC-17	Organization Permission được kiểm tra
+AC-18	Lịch sử được lấy từ Provider khi hỗ trợ
+AC-19	Có tài liệu cài đặt từ máy sạch
+AC-20	Có kết quả kiểm thử và ghi nhận giới hạn Provider
+22. Rủi ro kiến trúc
+22.1. Provider API Limitations
+Không phải Provider nào cũng cung cấp API cho tài khoản cá nhân.
+
+Giải pháp:
+
+Sử dụng Hybrid UI và Capability-Based Adapter.
+
+Không giả định Embedded Web có khả năng đọc nội dung hội thoại.
+
+22.2. Embedded Web Storage
+Website có thể tự lưu dữ liệu.
+
+Giải pháp:
+
+Kiểm thử cache, session và dữ liệu Chromium.
+
+Hỗ trợ Private Mode khi khả thi.
+
+22.3. Offline Message Loss
+QChat không lưu lịch sử.
+
+Giải pháp:
+
+Đồng bộ từ Provider khi kết nối lại.
+
+Chấp nhận giới hạn nếu Provider không hỗ trợ.
+
+22.4. Cloud Runtime Resource Consumption
+Cloud Workspace có thể tiêu thụ tài nguyên liên tục.
+
+Giải pháp:
+
+Entitlement.
+Quota.
+Runtime Policy.
+Resource Monitoring.
+Adaptive Scaling.
+22.5. Multi-Device Session Conflicts
+Nhiều thiết bị có thể sử dụng cùng tài khoản Provider.
+
+Giải pháp:
+
+Session độc lập, kiểm soát Runtime Ownership và tuân thủ giới hạn Provider.
+
+23. Development Roadmap
+Phase 1: Foundation
+Tạo repository.
+Thiết lập Rust Workspace.
+Thiết lập Electron + React.
+Thiết lập PostgreSQL.
+Thiết lập Docker Compose.
+Thiết lập cấu hình môi trường.
+Thiết lập CI và kiểm thử cơ bản.
+Phase 2: Core Management
+Authentication.
+User Management.
+Organization Management.
+Workspace Service.
+Subscription.
+Entitlement.
+Device Management.
+Phase 3: Desktop Workspace Engine
+Workspace Manager.
+Workspace Lifecycle.
+Adaptive Scheduler.
+Session Manager.
+WebContentsView Manager.
+Secure IPC.
+Phase 4: Telegram Integration
+Telegram Native Adapter.
+Authentication.
+Conversation List.
+Message History.
+Message Events.
+Native Chat UI.
+Phase 5: Zalo Integration
+Zalo Embedded Adapter.
+Session Isolation.
+Multi-Account.
+Workspace Switching.
+Resource Management.
+Kiểm thử dữ liệu lưu trữ.
+Phase 6: Cloud Runtime
+Runtime Worker.
+Runtime Coordinator.
+Runtime Lease.
+Cloud Session.
+WebSocket Gateway.
+Cloud Runtime Policy.
+Phase 7: Hardening
+Security Testing.
+Performance Testing.
+Reliability Testing.
+Zero Message Persistence Testing.
+Deployment.
+Documentation.
+24. Quy trình phát triển
+QChat được phát triển theo từng bước có thể xác nhận.
+
+Quy trình:
+
+Thiết kế.
+Xác nhận kiến trúc.
+Triển khai.
+Kiểm thử.
+Báo cáo kết quả.
+Người dùng xác nhận.
+Chuyển bước tiếp theo.
+Không tự ý thay đổi các quyết định kiến trúc đã thống nhất.
+
+Nếu phát hiện giới hạn kỹ thuật hoặc xung đột với chính sách Provider, phải ghi nhận và đề xuất phương án điều chỉnh trước khi triển khai.
+
+25. Các tài liệu liên quan
+Bộ tài liệu QChat V1 dự kiến gồm:
+
+File	Nội dung
+ARCHITECTURE.md	Kiến trúc tổng thể
+DATABASE.md	Database Schema và Migration
+API_SPEC.md	REST API và WebSocket
+PROVIDER_SPEC.md	Provider Adapter Contract
+SECURITY.md	Bảo mật và chính sách dữ liệu
+ROADMAP.md	Lộ trình triển khai
+content.md	Bối cảnh và lịch sử phát triển
+README.md	Hướng dẫn cài đặt và sử dụng
+26. Architecture Decision Summary
+Các quyết định chính thức:
+
+Decision ID	Nội dung	Trạng thái
+ADR-001	Workspace-Centric Architecture	Approved
+ADR-002	One Account per Workspace	Approved
+ADR-003	Hybrid UI	Approved
+ADR-004	Adaptive Workspace Management	Approved
+ADR-005	Multi-Adapter Provider Architecture	Approved
+ADR-006	Hybrid Adapter Selection	Approved
+ADR-007	Telegram + Zalo V1	Approved
+ADR-008	Hybrid Session Policy	Approved
+ADR-009	Hybrid Multi-Device	Approved
+ADR-010	Rust Core Server	Approved
+ADR-011	API Server + Runtime Worker	Approved
+ADR-012	Configurable Cloud Runtime	Approved
+ADR-013	PostgreSQL Domain-Based Schema	Approved
+ADR-014	Hybrid Workspace Ownership	Approved
+ADR-015	Hybrid Subscription	Approved
+ADR-016	Zero Persistent Message Storage	Approved
+ADR-017	Provider-Based History Synchronization	Approved
+ADR-018	Modular Monolith V1	Approved
+27. Kết luận kiến trúc
+QChat V1 sử dụng kiến trúc:
+
+Workspace-Centric Hybrid Multi-Provider Chat Architecture
+
+Các thành phần chính:
+
+Electron Desktop.
+React Native Chat UI.
+Embedded WebContentsView.
+Workspace Manager.
+Provider Adapter Layer.
+Hybrid Session Manager.
+Rust Core API Server.
+Rust Runtime Worker.
+PostgreSQL Metadata Database.
+Subscription và Entitlement System.
+QChat không xây dựng hệ thống lưu trữ tin nhắn riêng.
+
+Mọi dữ liệu hội thoại được lấy từ nền tảng gốc theo khả năng của Provider.
+
+Kiến trúc được thiết kế để hỗ trợ:
+
+Nhiều tài khoản.
+Nhiều nền tảng.
+Nhiều thiết bị.
+Workspace cá nhân.
+Workspace tổ chức.
+Cloud Runtime.
+Gói đăng ký.
+Mở rộng Provider trong tương lai.
+Document Status
+Document: ARCHITECTURE.md
+Version: 1.0.0
+Architecture Status: Approved Design Baseline
+Implementation Status: Not Started
+Testing Status: Not Started
+Next Document: DATABASE.md
